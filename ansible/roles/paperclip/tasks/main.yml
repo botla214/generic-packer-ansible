@@ -1,0 +1,66 @@
+---
+# -----------------------------
+# Install base dependencies
+# -----------------------------
+- name: Install required packages
+  apt:
+    name:
+      - curl
+      - git
+    state: present
+    update_cache: yes
+
+# -----------------------------
+# Install Node.js (LTS)
+# -----------------------------
+- name: Add NodeSource repository
+  shell: |
+    curl -fsSL https://deb.nodesource.com/setup_20.x | bash -
+  args:
+    executable: /bin/bash
+
+- name: Install Node.js
+  apt:
+    name: nodejs
+    state: present
+
+# -----------------------------
+# Install Paperclip globally
+# -----------------------------
+- name: Install Paperclip globally via npm
+  command: npm install -g paperclipai
+
+# -----------------------------
+# Ensure binary is accessible
+# -----------------------------
+- name: Find paperclip binary
+  shell: which paperclipai || true
+  register: paperclip_path
+
+- name: Debug binary path
+  debug:
+    var: paperclip_path.stdout
+
+# -----------------------------
+# Create symlink (safe fallback)
+# -----------------------------
+- name: Ensure paperclipai is in /usr/local/bin
+  file:
+    src: "{{ paperclip_path.stdout }}"
+    dest: /usr/local/bin/paperclipai
+    state: link
+    force: yes
+  when: paperclip_path.stdout != ""
+
+# -----------------------------
+# Validation
+# -----------------------------
+- name: Verify Paperclip CLI
+  command: paperclipai --help
+  register: paperclip_check
+  changed_when: false
+  failed_when: paperclip_check.rc != 0
+
+- name: Display success message
+  debug:
+    msg: "✅ Paperclip installed and globally accessible"

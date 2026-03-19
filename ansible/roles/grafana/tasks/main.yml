@@ -1,0 +1,35 @@
+# ansible/roles/grafana/tasks/main.yml
+- name: Install dependencies
+  apt:
+    name:
+      - apt-transport-https
+      - software-properties-common
+      - wget
+    state: present
+  when: ansible_os_family == "Debian"
+
+- name: Add Grafana GPG key
+  shell: |
+    wget -q -O - https://packages.grafana.com/gpg.key | apt-key add -
+  args:
+    creates: /etc/apt/trusted.gpg.d/grafana.gpg
+
+- name: Add Grafana repo
+  shell: |
+    echo "deb https://packages.grafana.com/oss/deb stable main" > /etc/apt/sources.list.d/grafana.list
+
+- name: Install Grafana
+  apt:
+    name: grafana
+    update_cache: yes
+    state: present
+
+- name: Validate Grafana installation
+  command: grafana-server -v
+  register: grafana_version
+  changed_when: false
+  failed_when: grafana_version.rc != 0
+
+- name: Display Grafana version
+  debug:
+    msg: "Grafana installed successfully: {{ grafana_version.stdout }}"

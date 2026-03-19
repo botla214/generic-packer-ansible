@@ -1,0 +1,20 @@
+{
+  "name": "Packer-Ansible-DevEnv",
+  "build": {
+    "dockerfile": "Dockerfile"
+  },
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "hashicorp.hcl",
+        "redhat.ansible",
+        "ms-azuretools.vscode-docker"
+      ]
+    }
+  },
+  // "postCreateCommand": "packer init .",
+  "remoteUser": "vscode"
+}

@@ -1,0 +1,12 @@
+# ansible/roles/ollama/tasks/main.yml
+- name: Install curl
+  apt:
+    name: curl
+    state: present
+  when: ansible_os_family == "Debian"
+
+- name: Install Ollama
+  shell: |
+    curl -fsSL https://ollama.com/install.sh | sh
+  args:
+    creates: /usr/local/bin/ollama
