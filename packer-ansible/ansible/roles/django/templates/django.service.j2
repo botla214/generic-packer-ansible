@@ -1,0 +1,24 @@
+# ansible/roles/django/templates/django.service.j2
+# Managed by Ansible
+
+[Unit]
+Description=Django / Gunicorn — {{ django_project_name }}
+After=network.target
+
+[Service]
+Type=simple
+User={{ django_user }}
+Group={{ django_group }}
+WorkingDirectory={{ django_project_dir }}
+ExecStart={{ django_venv_dir }}/bin/gunicorn \
+    --workers 3 \
+    --bind 0.0.0.0:{{ django_port }} \
+    {{ django_project_name }}.wsgi:application
+Restart=on-failure
+RestartSec=5s
+Environment=DJANGO_SETTINGS_MODULE={{ django_project_name }}.settings
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

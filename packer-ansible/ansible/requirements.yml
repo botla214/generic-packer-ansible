@@ -1,0 +1,12 @@
+---
+# ansible/requirements.yml
+# Install with: ansible-galaxy install -r requirements.yml
+# All roles in this project are self-contained — no external dependencies required.
+# Add community roles here if you extend the project.
+
+roles: []
+
+collections:
+  - name: ansible.builtin
+  - name: community.general
+    version: ">=7.0.0"

@@ -1,0 +1,67 @@
+---
+# ansible/roles/ollama/tasks/main.yml
+# Ollama uses a universal shell installer — works on all Linux distros.
+# No OS-specific branching needed.
+
+- name: "Ollama | install dependencies (curl)"
+  ansible.builtin.package:
+    name: curl
+    state: present
+
+- name: "Ollama | check if ollama is already installed"
+  ansible.builtin.stat:
+    path: "{{ ollama_install_dir }}/ollama"
+  register: ollama_binary
+
+- name: "Ollama | download and run install script"
+  ansible.builtin.shell:
+    cmd: "curl -fsSL {{ ollama_install_script }} | sh"
+  environment:
+    OLLAMA_HOST: "{{ ollama_host }}:{{ ollama_port }}"
+  when: not ollama_binary.stat.exists
+  args:
+    creates: "{{ ollama_install_dir }}/ollama"
+
+- name: "Ollama | verify binary is executable"
+  ansible.builtin.file:
+    path: "{{ ollama_install_dir }}/ollama"
+    mode: "0755"
+    state: file
+
+- name: "Ollama | create systemd service for ollama"
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/ollama.service
+    content: |
+      [Unit]
+      Description=Ollama LLM Service
+      After=network.target
+
+      [Service]
+      ExecStart={{ ollama_install_dir }}/ollama serve
+      User={{ ollama_service_user }}
+      Restart=always
+      Environment=OLLAMA_HOST={{ ollama_host }}:{{ ollama_port }}
+
+      [Install]
+      WantedBy=multi-user.target
+    owner: root
+    group: root
+    mode: "0644"
+  notify: reload systemd
+
+- name: "Ollama | enable and start ollama service"
+  ansible.builtin.service:
+    name: ollama
+    state: started
+    enabled: true
+  ignore_errors: "{{ ansible_virtualization_type == 'docker' }}"
+
+# Optional: pre-pull models (can take a long time)
+- name: "Ollama | pull requested models"
+  ansible.builtin.command:
+    cmd: "{{ ollama_install_dir }}/ollama pull {{ item }}"
+  loop: "{{ ollama_models }}"
+  when: ollama_models | length > 0
+  environment:
+    OLLAMA_HOST: "{{ ollama_host }}:{{ ollama_port }}"
+  tags: [ollama_models]

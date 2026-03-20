@@ -1,0 +1,120 @@
+---
+# ansible/roles/django/tasks/main.yml
+
+- name: "Django | include OS-specific package tasks"
+  ansible.builtin.include_tasks: "{{ ansible_os_family | lower }}.yml"
+
+- name: "Django | create django system group"
+  ansible.builtin.group:
+    name: "{{ django_group }}"
+    state: present
+    system: true
+
+- name: "Django | create django system user"
+  ansible.builtin.user:
+    name: "{{ django_user }}"
+    group: "{{ django_group }}"
+    system: true
+    shell: /bin/bash
+    home: "/opt/django"
+    create_home: true
+
+- name: "Django | create project and virtualenv directories"
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ django_user }}"
+    group: "{{ django_group }}"
+    mode: "0755"
+  loop:
+    - /opt/django
+    - "{{ django_venv_dir }}"
+    - "{{ django_project_dir }}"
+    - "{{ django_static_root }}"
+    - "{{ django_media_root }}"
+
+- name: "Django | create Python virtualenv"
+  ansible.builtin.command:
+    cmd: "{{ python_bin }} -m venv {{ django_venv_dir }}"
+    creates: "{{ django_venv_dir }}/bin/activate"
+  become_user: "{{ django_user }}"
+
+- name: "Django | upgrade pip in virtualenv"
+  ansible.builtin.pip:
+    name: pip
+    state: latest
+    virtualenv: "{{ django_venv_dir }}"
+
+- name: "Django | install Django in virtualenv"
+  ansible.builtin.pip:
+    name: "Django{{ '' if django_version == 'latest' else '==' + django_version }}"
+    state: "{{ 'latest' if django_version == 'latest' else 'present' }}"
+    virtualenv: "{{ django_venv_dir }}"
+
+- name: "Django | install gunicorn in virtualenv"
+  ansible.builtin.pip:
+    name: gunicorn
+    state: present
+    virtualenv: "{{ django_venv_dir }}"
+
+- name: "Django | install extra Python packages"
+  ansible.builtin.pip:
+    name: "{{ item }}"
+    state: present
+    virtualenv: "{{ django_venv_dir }}"
+  loop: "{{ django_extra_packages }}"
+  when: django_extra_packages | length > 0
+
+- name: "Django | create new project if not present"
+  ansible.builtin.command:
+    cmd: "{{ django_venv_dir }}/bin/django-admin startproject {{ django_project_name }} {{ django_project_dir }}"
+    creates: "{{ django_project_dir }}/manage.py"
+  become_user: "{{ django_user }}"
+
+- name: "Django | deploy settings override from template"
+  ansible.builtin.template:
+    src: settings_override.py.j2
+    dest: "{{ django_project_dir }}/{{ django_project_name }}/settings_override.py"
+    owner: "{{ django_user }}"
+    group: "{{ django_group }}"
+    mode: "0640"
+
+- name: "Django | inject settings override import into settings.py"
+  ansible.builtin.lineinfile:
+    path: "{{ django_project_dir }}/{{ django_project_name }}/settings.py"
+    line: "from .settings_override import *  # noqa: F401,F403"
+    state: present
+
+- name: "Django | run collectstatic"
+  ansible.builtin.command:
+    cmd: "{{ django_venv_dir }}/bin/python manage.py collectstatic --noinput"
+    chdir: "{{ django_project_dir }}"
+  become_user: "{{ django_user }}"
+  environment:
+    DJANGO_SETTINGS_MODULE: "{{ django_project_name }}.settings"
+
+- name: "Django | run database migrations"
+  ansible.builtin.command:
+    cmd: "{{ django_venv_dir }}/bin/python manage.py migrate --noinput"
+    chdir: "{{ django_project_dir }}"
+  become_user: "{{ django_user }}"
+  environment:
+    DJANGO_SETTINGS_MODULE: "{{ django_project_name }}.settings"
+
+- name: "Django | deploy systemd service"
+  ansible.builtin.template:
+    src: django.service.j2
+    dest: "/etc/systemd/system/django-{{ django_project_name }}.service"
+    owner: root
+    group: root
+    mode: "0644"
+  notify:
+    - reload systemd django
+    - restart django
+
+- name: "Django | enable and start django service"
+  ansible.builtin.service:
+    name: "django-{{ django_project_name }}"
+    state: started
+    enabled: true
+  ignore_errors: "{{ ansible_virtualization_type == 'docker' }}"

@@ -1,0 +1,32 @@
+---
+# ansible/group_vars/all.yml
+# Shared defaults for ALL operating systems.
+# Per-OS overrides live in debian.yml / redhat.yml.
+
+# ── Grafana defaults ──────────────────────────────────────────────────────────
+grafana_version: "latest"
+grafana_port: 3000
+grafana_admin_user: "admin"
+grafana_admin_password: "changeme"   # Override in production via vault
+grafana_data_dir: "/var/lib/grafana"
+grafana_log_dir: "/var/log/grafana"
+
+# ── Ollama defaults ───────────────────────────────────────────────────────────
+ollama_port: 11434
+ollama_install_dir: "/usr/local/bin"
+ollama_models: []           # e.g. ["llama3", "mistral"] — empty = no model pull
+ollama_host: "0.0.0.0"
+
+# ── Django defaults ───────────────────────────────────────────────────────────
+django_version: "latest"     # pip version string, e.g. "4.2" or "latest"
+django_project_name: "myproject"
+django_project_dir: "/opt/django/{{ django_project_name }}"
+django_venv_dir: "/opt/django/venv"
+django_port: 8000
+django_allowed_hosts:
+  - "localhost"
+  - "127.0.0.1"
+django_secret_key: "CHANGE-ME-IN-PRODUCTION"   # Override via vault
+django_debug: false
+django_user: "django"
+django_group: "django"

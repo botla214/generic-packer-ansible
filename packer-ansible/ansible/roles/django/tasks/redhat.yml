@@ -1,0 +1,13 @@
+---
+# ansible/roles/django/tasks/redhat.yml
+
+- name: "Django | install Python packages (RHEL/AlmaLinux)"
+  ansible.builtin.dnf:
+    name:
+      - "{{ python_package }}"
+      - "{{ pip_package }}"
+      - "{{ python_venv_package }}"
+      - python3-devel
+      - gcc
+      - postgresql-devel   # PostgreSQL client headers (optional but common)
+    state: present

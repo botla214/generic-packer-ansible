@@ -1,0 +1,24 @@
+---
+# ansible/group_vars/debian.yml
+# Variables for Debian-family OSes: Ubuntu, Debian
+# Ansible auto-applies this when ansible_os_family == "Debian"
+
+# ── Package manager ───────────────────────────────────────────────────────────
+pkg_manager: apt
+
+# ── Grafana ───────────────────────────────────────────────────────────────────
+grafana_repo_key_url: "https://apt.grafana.com/gpg.key"
+grafana_repo: "deb https://apt.grafana.com stable main"
+grafana_repo_file: "/etc/apt/sources.list.d/grafana.list"
+grafana_package: "grafana"
+
+# ── Ollama ────────────────────────────────────────────────────────────────────
+# Ollama uses a universal installer script — no OS-specific repo needed
+ollama_install_script: "https://ollama.ai/install.sh"
+
+# ── Django / Python ───────────────────────────────────────────────────────────
+python_package: "python3"
+pip_package: "python3-pip"
+python_venv_package: "python3-venv"
+python_bin: "python3"
+pip_bin: "pip3"

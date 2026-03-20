@@ -1,0 +1,18 @@
+---
+# ansible/roles/django/defaults/main.yml
+
+django_version: "latest"
+django_project_name: "myproject"
+django_project_dir: "/opt/django/{{ django_project_name }}"
+django_venv_dir: "/opt/django/venv"
+django_port: 8000
+django_allowed_hosts:
+  - "localhost"
+  - "127.0.0.1"
+django_secret_key: "CHANGE-ME-IN-PRODUCTION"
+django_debug: false
+django_user: "django"
+django_group: "django"
+django_extra_packages: []   # e.g. ["djangorestframework", "psycopg2-binary"]
+django_static_root: "/opt/django/{{ django_project_name }}/static"
+django_media_root: "/opt/django/{{ django_project_name }}/media"

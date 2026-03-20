@@ -1,0 +1,41 @@
+---
+# ansible/roles/grafana/tasks/main.yml
+# Installs Grafana OSS. Delegates OS-specific steps via include_tasks.
+
+- name: "Grafana | include OS-specific tasks"
+  ansible.builtin.include_tasks: "{{ ansible_os_family | lower }}.yml"
+
+- name: "Grafana | ensure data and log directories exist"
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: grafana
+    group: grafana
+    mode: "0755"
+  loop:
+    - "{{ grafana_data_dir }}"
+    - "{{ grafana_log_dir }}"
+
+- name: "Grafana | deploy grafana.ini from template"
+  ansible.builtin.template:
+    src: grafana.ini.j2
+    dest: /etc/grafana/grafana.ini
+    owner: root
+    group: grafana
+    mode: "0640"
+  notify: restart grafana
+
+- name: "Grafana | install extra plugins"
+  ansible.builtin.command:
+    cmd: "grafana-cli plugins install {{ item }}"
+  loop: "{{ grafana_plugins }}"
+  when: grafana_plugins | length > 0
+  notify: restart grafana
+
+- name: "Grafana | ensure service is enabled and started"
+  ansible.builtin.service:
+    name: grafana-server
+    state: started
+    enabled: true
+  # In Docker there is no systemd; ignore errors gracefully
+  ignore_errors: "{{ ansible_virtualization_type == 'docker' }}"

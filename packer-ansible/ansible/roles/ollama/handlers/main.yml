@@ -1,0 +1,13 @@
+---
+# ansible/roles/ollama/handlers/main.yml
+
+- name: reload systemd
+  ansible.builtin.systemd:
+    daemon_reload: true
+  ignore_errors: "{{ ansible_virtualization_type == 'docker' }}"
+
+- name: restart ollama
+  ansible.builtin.service:
+    name: ollama
+    state: restarted
+  ignore_errors: "{{ ansible_virtualization_type == 'docker' }}"

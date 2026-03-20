@@ -1,0 +1,22 @@
+# ansible/roles/grafana/templates/grafana.ini.j2
+# Managed by Ansible — do not edit manually.
+
+[server]
+http_port = {{ grafana_port }}
+domain = localhost
+
+[security]
+admin_user = {{ grafana_admin_user }}
+admin_password = {{ grafana_admin_password }}
+
+[paths]
+data = {{ grafana_data_dir }}
+logs = {{ grafana_log_dir }}
+
+[log]
+mode = console file
+level = info
+
+[analytics]
+reporting_enabled = false
+check_for_updates = false

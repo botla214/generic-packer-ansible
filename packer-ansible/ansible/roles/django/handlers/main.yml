@@ -1,0 +1,13 @@
+---
+# ansible/roles/django/handlers/main.yml
+
+- name: reload systemd django
+  ansible.builtin.systemd:
+    daemon_reload: true
+  ignore_errors: "{{ ansible_virtualization_type == 'docker' }}"
+
+- name: restart django
+  ansible.builtin.service:
+    name: "django-{{ django_project_name }}"
+    state: restarted
+  ignore_errors: "{{ ansible_virtualization_type == 'docker' }}"

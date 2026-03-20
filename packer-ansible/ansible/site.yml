@@ -1,0 +1,60 @@
+---
+# ansible/site.yml
+# Master playbook — applies any combination of roles based on `tools_to_install`.
+# Each role is conditionally included, keeping everything loosely coupled.
+#
+# Usage:
+#   ansible-playbook site.yml -e "tools_to_install=grafana,ollama,django"
+#
+# Variables:
+#   tools_to_install  : comma-separated list (grafana, ollama, django)
+#   os_family         : debian | rhel  (auto-detected if not passed)
+
+- name: "Provision tools on target host"
+  hosts: "{{ target_host | default('all') }}"
+  become: true
+  gather_facts: true
+
+  vars:
+    # Parse the comma-separated tools string into a list
+    _tools_list: "{{ tools_to_install | default('') | split(',') | map('trim') | list }}"
+
+  pre_tasks:
+    - name: "Display build info"
+      ansible.builtin.debug:
+        msg:
+          - "OS Family  : {{ ansible_os_family }}"
+          - "Tools      : {{ _tools_list }}"
+          - "Distro     : {{ ansible_distribution }} {{ ansible_distribution_version }}"
+
+    # Ensure package cache is fresh (Debian/Ubuntu)
+    - name: "Update apt cache"
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+      when: ansible_os_family == "Debian"
+
+    # Ensure package cache is fresh (RHEL/AlmaLinux)
+    - name: "Update dnf cache"
+      ansible.builtin.dnf:
+        update_cache: true
+      when: ansible_os_family == "RedHat"
+
+  roles:
+    # Each role only runs when its name appears in _tools_list
+    - role: grafana
+      when: "'grafana' in _tools_list"
+      tags: [grafana]
+
+    - role: ollama
+      when: "'ollama' in _tools_list"
+      tags: [ollama]
+
+    - role: django
+      when: "'django' in _tools_list"
+      tags: [django]
+
+  post_tasks:
+    - name: "Summary — installed tools"
+      ansible.builtin.debug:
+        msg: "✔ Provisioning complete. Installed: {{ _tools_list | join(', ') }}"

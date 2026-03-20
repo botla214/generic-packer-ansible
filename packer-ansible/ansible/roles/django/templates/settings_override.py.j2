@@ -1,0 +1,31 @@
+# ansible/roles/django/templates/settings_override.py.j2
+# Managed by Ansible — settings injected at provision time.
+# This file is imported at the bottom of the generated settings.py.
+
+SECRET_KEY = "{{ django_secret_key }}"
+
+DEBUG = {{ django_debug | bool | ternary('True', 'False') }}
+
+ALLOWED_HOSTS = [
+{% for host in django_allowed_hosts %}
+    "{{ host }}",
+{% endfor %}
+]
+
+STATIC_ROOT = "{{ django_static_root }}"
+MEDIA_ROOT  = "{{ django_media_root }}"
+
+# Logging — structured output to stdout (good for containers)
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+        },
+    },
+    "root": {
+        "handlers": ["console"],
+        "level": "WARNING",
+    },
+}

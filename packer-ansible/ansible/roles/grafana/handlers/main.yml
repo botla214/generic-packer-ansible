@@ -1,0 +1,8 @@
+---
+# ansible/roles/grafana/handlers/main.yml
+
+- name: restart grafana
+  ansible.builtin.service:
+    name: grafana-server
+    state: restarted
+  ignore_errors: "{{ ansible_virtualization_type == 'docker' }}"

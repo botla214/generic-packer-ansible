@@ -1,0 +1,40 @@
+---
+# ansible/roles/grafana/tasks/debian.yml
+# Grafana installation tasks for Debian/Ubuntu.
+
+- name: "Grafana | install apt prerequisites"
+  ansible.builtin.apt:
+    name:
+      - apt-transport-https
+      - software-properties-common
+      - wget
+      - gnupg2
+    state: present
+    update_cache: true
+
+- name: "Grafana | download and add GPG key"
+  ansible.builtin.shell:
+    cmd: >
+      wget -q -O - {{ grafana_repo_key_url }} |
+      gpg --dearmor | tee /etc/apt/keyrings/grafana.gpg > /dev/null
+  args:
+    creates: /etc/apt/keyrings/grafana.gpg
+
+- name: "Grafana | ensure keyrings directory exists"
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    mode: "0755"
+
+- name: "Grafana | add Grafana apt repository"
+  ansible.builtin.apt_repository:
+    repo: "deb [signed-by=/etc/apt/keyrings/grafana.gpg] https://apt.grafana.com stable main"
+    state: present
+    filename: grafana
+    update_cache: true
+
+- name: "Grafana | install grafana package"
+  ansible.builtin.apt:
+    name: "{{ grafana_package }}{% if grafana_version != 'latest' %}={{ grafana_version }}{% endif %}"
+    state: "{{ 'latest' if grafana_version == 'latest' else 'present' }}"
+    update_cache: true

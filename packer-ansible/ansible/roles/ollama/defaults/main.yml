@@ -1,0 +1,9 @@
+---
+# ansible/roles/ollama/defaults/main.yml
+
+ollama_port: 11434
+ollama_host: "0.0.0.0"
+ollama_install_dir: "/usr/local/bin"
+ollama_install_script: "https://ollama.ai/install.sh"
+ollama_models: []   # Pull models after install, e.g. ["llama3", "mistral"]
+ollama_service_user: "root"

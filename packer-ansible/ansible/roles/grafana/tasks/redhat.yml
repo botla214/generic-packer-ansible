@@ -1,0 +1,20 @@
+---
+# ansible/roles/grafana/tasks/redhat.yml
+# Grafana installation tasks for RHEL/AlmaLinux.
+
+- name: "Grafana | add Grafana YUM/DNF repository"
+  ansible.builtin.yum_repository:
+    name: grafana
+    description: "Grafana OSS"
+    baseurl: "{{ grafana_repo_url }}"
+    repo_gpgcheck: true
+    gpgcheck: true
+    gpgkey: "{{ grafana_repo_gpg_key }}"
+    sslverify: true
+    sslcacert: /etc/pki/tls/certs/ca-bundle.crt
+    state: present
+
+- name: "Grafana | install grafana package"
+  ansible.builtin.dnf:
+    name: "{{ grafana_package }}{% if grafana_version != 'latest' %}-{{ grafana_version }}{% endif %}"
+    state: "{{ 'latest' if grafana_version == 'latest' else 'present' }}"

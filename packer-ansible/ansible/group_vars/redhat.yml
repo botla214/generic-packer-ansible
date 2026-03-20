@@ -1,0 +1,22 @@
+---
+# ansible/group_vars/redhat.yml
+# Variables for RHEL-family OSes: AlmaLinux, Rocky, CentOS, RHEL
+# Ansible auto-applies this when ansible_os_family == "RedHat"
+
+# ── Package manager ───────────────────────────────────────────────────────────
+pkg_manager: dnf
+
+# ── Grafana ───────────────────────────────────────────────────────────────────
+grafana_repo_url: "https://rpm.grafana.com"
+grafana_repo_gpg_key: "https://rpm.grafana.com/gpg.key"
+grafana_package: "grafana"
+
+# ── Ollama ────────────────────────────────────────────────────────────────────
+ollama_install_script: "https://ollama.ai/install.sh"
+
+# ── Django / Python ───────────────────────────────────────────────────────────
+python_package: "python3"
+pip_package: "python3-pip"
+python_venv_package: "python3-virtualenv"
+python_bin: "python3"
+pip_bin: "pip3"
